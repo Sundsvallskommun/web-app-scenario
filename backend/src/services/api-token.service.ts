@@ -56,7 +56,10 @@ class ApiTokenService {
 
       return this.getToken();
     } catch (error) {
-      logger.error(`Failed to fetch JWT access token: ${JSON.stringify(error)}`);
+      const reason = axios.isAxiosError(error)
+        ? (error.response?.status ?? error.code ?? 'no response')
+        : (error as Error)?.message;
+      logger.error(`Failed to fetch JWT access token: ${reason}`);
       throw new HttpException(502, 'Bad Gateway');
     }
   }
