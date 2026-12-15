@@ -28,6 +28,7 @@ module.exports = withBundleAnalyzer({
   images: {
     remotePatterns: process.env.DOMAIN_NAME ? [{ hostname: process.env.DOMAIN_NAME }] : [],
     formats: ['image/avif', 'image/webp'],
+    unoptimized: true,
   },
   basePath: process.env.BASE_PATH,
   sassOptions: {

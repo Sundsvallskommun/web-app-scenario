@@ -343,17 +343,20 @@ class App {
       (req, res, next) => {
         let successRedirect: URL, failureRedirect: URL;
 
-        let urls = req?.body?.RelayState.split(',');
+        // RelayState arrives in the body on a POST binding and in the query on a redirect binding (GET).
+        // Guard against both being absent instead of throwing.
+        const urls = String(req?.body?.RelayState ?? req?.query?.RelayState ?? '').split(',');
 
-        if (isValidUrl(urls?.[0]) && isValidOrigin(urls?.[0])) {
+        if (isValidUrl(urls[0]) && isValidOrigin(urls[0])) {
           successRedirect = new URL(urls[0]);
         } else {
           successRedirect = new URL(defaultRedirect);
         }
-        if (isValidUrl(urls?.[1]) && isValidOrigin(urls?.[1])) {
+        if (isValidUrl(urls[1]) && isValidOrigin(urls[1])) {
           failureRedirect = new URL(urls[1]);
         } else {
-          failureRedirect = new URL(urls[0]);
+          // A copy, since failMessage is appended to the failure redirect's query.
+          failureRedirect = new URL(successRedirect);
         }
 
         passport.authenticate('saml', (err: Error, user: Express.User) => {
@@ -378,10 +381,11 @@ class App {
           } else {
             req.login(user, loginErr => {
               if (loginErr) {
+                logger.error(`SAML req.login failed :: ${loginErr?.message ?? loginErr}`);
                 const failMessage = new URLSearchParams(failureRedirect.searchParams);
                 failMessage.append('failMessage', 'SAML_UNKNOWN_ERROR');
                 failureRedirect.search = failMessage.toString();
-                res.redirect(failureRedirect.toString());
+                return res.redirect(failureRedirect.toString());
               }
               return res.redirect(successRedirect.toString());
             });
